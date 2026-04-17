@@ -11,17 +11,18 @@ import {
   ResponsiveContainer 
 } from "recharts";
 
-const data = [
-  { name: 'Jan', pemasukan: 4000, pengeluaran: 2400 },
-  { name: 'Feb', pemasukan: 3000, pengeluaran: 1398 },
-  { name: 'Mar', pemasukan: 2000, pengeluaran: 9800 },
-  { name: 'Apr', pemasukan: 2780, pengeluaran: 3908 },
-  { name: 'Mei', pemasukan: 1890, pengeluaran: 4800 },
-  { name: 'Jun', pemasukan: 2390, pengeluaran: 3800 },
-  { name: 'Jul', pemasukan: 5490, pengeluaran: 4300 },
-];
+export function FinanceChart({ data = [] }: { data?: any[] }) {
+  // Use passed data if available, otherwise fallback
+  const chartData = data.length > 0 ? data.map(d => ({
+    name: d.name,
+    pemasukan: d.income,
+    pengeluaran: d.expense
+  })) : [
+    { name: 'Jan', pemasukan: 0, pengeluaran: 0 },
+    { name: 'Feb', pemasukan: 0, pengeluaran: 0 },
+    { name: 'Mar', pemasukan: 0, pengeluaran: 0 },
+  ];
 
-export function FinanceChart() {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -49,7 +50,7 @@ export function FinanceChart() {
       <div className="h-[350px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
-            data={data}
+            data={chartData}
             margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
           >
             <defs>

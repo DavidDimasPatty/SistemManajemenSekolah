@@ -21,11 +21,20 @@ const routes = [
   { label: "Pembayaran SPP", icon: CreditCard, href: "/spp" },
   { label: "Kas Keuangan", icon: Wallet, href: "/finance" },
   { label: "Struktur Organisasi", icon: Network, href: "/organization" },
-  { label: "Gaji Guru", icon: Banknote, href: "/salary" },
+  { label: "Data Guru", icon: Banknote, href: "/teachers" },
 ];
+
+import { useRouter } from "next/navigation";
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    router.push("/login");
+  };
 
   return (
     <div className="flex flex-col h-full bg-card/60 backdrop-blur-md border-r border-border text-foreground w-64 p-4 shadow-sm relative z-20">
@@ -68,11 +77,16 @@ export function Sidebar() {
       </nav>
 
       <div className="mt-auto pt-4 border-t border-border space-y-1.5">
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-muted/50 transition-colors cursor-pointer text-muted-foreground hover:text-foreground">
-          <Settings className="w-5 h-5" />
-          <span>Pengaturan</span>
-        </div>
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-destructive/10 text-destructive transition-colors cursor-pointer hover:font-medium">
+        <Link href="/settings">
+          <div className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-muted/50 transition-colors cursor-pointer text-muted-foreground hover:text-foreground">
+            <Settings className="w-5 h-5" />
+            <span>Pengaturan</span>
+          </div>
+        </Link>
+        <div 
+          onClick={handleLogout}
+          className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-destructive/10 text-destructive transition-colors cursor-pointer hover:font-medium"
+        >
           <LogOut className="w-5 h-5" />
           <span>Keluar</span>
         </div>

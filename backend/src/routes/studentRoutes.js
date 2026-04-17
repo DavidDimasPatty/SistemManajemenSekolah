@@ -4,7 +4,8 @@ const {
     getStudents, 
     createStudent, 
     getStudentById, 
-    updateStudent 
+    updateStudent,
+    deleteStudent 
 } = require('../controllers/studentController');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -14,6 +15,7 @@ router.route('/')
 
 router.route('/:id')
     .get(protect, getStudentById)
-    .put(protect, updateStudent);
+    .put(protect, updateStudent)
+    .delete(protect, deleteStudent);
 
 module.exports = router;

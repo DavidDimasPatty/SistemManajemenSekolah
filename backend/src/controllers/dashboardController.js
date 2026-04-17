@@ -24,25 +24,50 @@ const getDashboardSummary = async (req, res) => {
         let totalPengeluaran = 0;
         let pemasukanBulanIni = 0;
 
+        // Chart Data (Group by month)
+        const monthlyData = {};
+        const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        
+        // Initialize last 6 months
+        for (let i = 5; i >= 0; i--) {
+            const d = new Date();
+            d.setMonth(d.getMonth() - i);
+            const mName = months[d.getMonth()];
+            monthlyData[mName] = { name: mName, income: 0, expense: 0 };
+        }
+
         transactions.forEach(tx => {
+            const txMonth = tx.date.getMonth() + 1;
+            const txYear = tx.date.getFullYear();
+            const mName = months[tx.date.getMonth()];
+
             if (tx.type === 'pemasukan') {
                 totalPemasukan += tx.amount;
-                // Check if transaction is this month
-                if (tx.date.getMonth() + 1 === currentMonth && tx.date.getFullYear() === currentYear) {
+                if (txMonth === currentMonth && txYear === currentYear) {
                     pemasukanBulanIni += tx.amount;
                 }
+                if (monthlyData[mName]) monthlyData[mName].income += tx.amount;
             } else if (tx.type === 'pengeluaran') {
                 totalPengeluaran += tx.amount;
+                if (monthlyData[mName]) monthlyData[mName].expense += tx.amount;
             }
         });
 
         const saldo = totalPemasukan - totalPengeluaran;
 
+        // Recent Activities (Latest 5 transactions)
+        const recentActivities = await Transaction.find()
+            .sort({ date: -1 })
+            .limit(5)
+            .select('description type amount date');
+
         res.json({
             saldo,
             pemasukanBulanIni,
             totalStudents,
-            pendingSpp
+            pendingSpp,
+            chartData: Object.values(monthlyData),
+            recentActivities
         });
 
     } catch (error) {

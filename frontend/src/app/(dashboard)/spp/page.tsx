@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, CheckCircle2, XCircle, Search, Calendar, Receipt } from "lucide-react";
-import { motion } from "framer-motion";
+import { CheckCircle2, XCircle, Search, Calendar, Receipt, X } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { apiCall } from "@/lib/api";
 
 const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -10,20 +10,88 @@ const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", 
 export default function SPPPage() {
   const [filterMonth, setFilterMonth] = useState<number>(4); // April as default for 2026 example
   const [sppData, setSppData] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  // New Payment Modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    nis: "",
+    month: 4,
+    year: 2026,
+    amount: 250000,
+    status: "lunas"
+  });
+
+  const fetchSpp = async () => {
+    try {
+      setIsLoading(true);
+      const data = await apiCall(`/spp?month=${filterMonth}&year=2026`);
+      setSppData(data);
+    } catch (err: any) {
+      console.error(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchSpp = async () => {
-      try {
-        const data = await apiCall(`/spp?month=${filterMonth}&year=2026`);
-        setSppData(data);
-      } catch (err: any) {
-        console.error(err.message);
-      }
-    };
     fetchSpp();
   }, [filterMonth]);
 
-  const filteredData = sppData;
+  const handlePayNow = async (id: string) => {
+    if (window.confirm("Konfirmasi pembayaran SPP?")) {
+      try {
+        await apiCall(`/spp/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ status: 'lunas' })
+        });
+        fetchSpp();
+      } catch (err: any) {
+        alert(err.message);
+      }
+    }
+  };
+
+  const handleCreatePayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      // 1. Find student by NIS first to get studentId
+      const students = await apiCall('/students');
+      const student = students.find((s: any) => s.nis === formData.nis);
+      
+      if (!student) {
+        alert("Siswa dengan NIS tersebut tidak ditemukan!");
+        return;
+      }
+
+      await apiCall('/spp', {
+        method: 'POST',
+        body: JSON.stringify({
+          studentId: student._id || student.id,
+          month: formData.month,
+          year: formData.year,
+          amount: formData.amount,
+          status: formData.status
+        })
+      });
+
+      setIsModalOpen(false);
+      fetchSpp();
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const filteredData = sppData.filter(spp => 
+    spp.student?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    spp.student?.nis?.includes(searchTerm)
+  );
+
+  // Stats calculation
+  const totalLunasAmount = sppData.filter(s => s.status === 'lunas').reduce((acc, curr) => acc + curr.amount, 0);
+  const totalLunasCount = sppData.filter(s => s.status === 'lunas').length;
+  const totalPendingCount = sppData.filter(s => s.status !== 'lunas').length;
 
   return (
     <div className="p-8 max-w-7xl mx-auto w-full h-full space-y-8">
@@ -33,7 +101,10 @@ export default function SPPPage() {
           <h1 className="text-3xl font-bold text-foreground">Pembayaran SPP</h1>
           <p className="text-muted-foreground mt-1">Catat dan pantau transaksi setoran bulanan siswa.</p>
         </div>
-        <button className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-lg shadow-emerald-500/25 hover:-translate-y-0.5">
+        <button 
+          onClick={() => setIsModalOpen(true)}
+          className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-lg shadow-emerald-500/25 hover:-translate-y-0.5"
+        >
           <Receipt className="w-5 h-5" />
           <span>Input Pembayaran</span>
         </button>
@@ -44,21 +115,21 @@ export default function SPPPage() {
         <div className="glass p-5 rounded-2xl border-l-[6px] border-l-primary flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-muted-foreground">Total Penerimaan Bulan Ini</p>
-            <h3 className="text-2xl font-bold mt-1 text-foreground">Rp 500.000</h3>
+            <h3 className="text-2xl font-bold mt-1 text-foreground">Rp {totalLunasAmount.toLocaleString('id-ID')}</h3>
           </div>
           <div className="p-3 bg-primary/10 text-primary rounded-xl"><WalletIcon /></div>
         </div>
         <div className="glass p-5 rounded-2xl border-l-[6px] border-l-emerald-500 flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-muted-foreground">Siswa Lunas</p>
-            <h3 className="text-2xl font-bold mt-1 text-foreground">2 Siswa</h3>
+            <h3 className="text-2xl font-bold mt-1 text-foreground">{totalLunasCount} Siswa</h3>
           </div>
           <div className="p-3 bg-emerald-500/10 text-emerald-500 rounded-xl"><CheckCircle2 className="w-6 h-6"/></div>
         </div>
         <div className="glass p-5 rounded-2xl border-l-[6px] border-l-destructive flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-muted-foreground">Belum Membayar</p>
-            <h3 className="text-2xl font-bold mt-1 text-foreground">1 Siswa</h3>
+            <h3 className="text-2xl font-bold mt-1 text-foreground">{totalPendingCount} Siswa</h3>
           </div>
           <div className="p-3 bg-destructive/10 text-destructive rounded-xl"><XCircle className="w-6 h-6"/></div>
         </div>
@@ -78,6 +149,8 @@ export default function SPPPage() {
              <input
                type="text"
                placeholder="Cari nama atau nomor NIS..."
+               value={searchTerm}
+               onChange={(e) => setSearchTerm(e.target.value)}
                className="w-full bg-background/50 border border-border pl-10 pr-4 py-2 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all placeholder:text-muted-foreground/60"
              />
            </div>
@@ -111,22 +184,26 @@ export default function SPPPage() {
                </tr>
              </thead>
              <tbody className="divide-y divide-border/50">
-               {filteredData.map((spp, i) => (
+               {isLoading ? (
+                 <tr><td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">Memuat tagihan...</td></tr>
+               ) : filteredData.map((spp, i) => (
                  <motion.tr 
                    initial={{ opacity: 0, x: -10 }}
                    animate={{ opacity: 1, x: 0 }}
                    transition={{ delay: i * 0.05 }}
-                   key={spp.id} 
+                   key={spp._id || spp.id} 
                    className="hover:bg-muted/40 transition-colors group"
                  >
                    <td className="px-6 py-4">
-                     <p className="font-medium text-foreground">{spp.studentName}</p>
-                     <p className="text-xs text-muted-foreground mt-0.5">NIS: {spp.nis} | Kls: {spp.class}</p>
+                     <p className="font-medium text-foreground">{spp.student?.name}</p>
+                     <p className="text-xs text-muted-foreground mt-0.5">NIS: {spp.student?.nis} | Kls: {spp.student?.class}</p>
                    </td>
                    <td className="px-6 py-4 font-medium text-foreground">
                       Rp {spp.amount.toLocaleString('id-ID')}
                    </td>
-                   <td className="px-6 py-4 text-muted-foreground text-sm">{spp.date}</td>
+                   <td className="px-6 py-4 text-muted-foreground text-sm">
+                      {spp.paymentDate ? new Date(spp.paymentDate).toLocaleDateString('id-ID') : '-'}
+                   </td>
                    <td className="px-6 py-4">
                      {spp.status === "lunas" ? (
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
@@ -140,19 +217,25 @@ export default function SPPPage() {
                    </td>
                    <td className="px-6 py-4 text-right">
                      {spp.status !== "lunas" && (
-                        <button className="text-xs font-medium text-primary bg-primary/10 hover:bg-primary hover:text-primary-foreground px-3 py-1.5 rounded-lg transition-all duration-300">
+                        <button 
+                          onClick={() => handlePayNow(spp._id || spp.id)}
+                          className="text-xs font-medium text-primary bg-primary/10 hover:bg-primary hover:text-primary-foreground px-3 py-1.5 rounded-lg transition-all duration-300"
+                        >
                            Bayar Sekarang
                         </button>
                      )}
                      {spp.status === "lunas" && (
-                        <button className="text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-3 py-1.5 rounded-lg transition-all duration-300 border border-transparent hover:border-border">
+                        <button 
+                          onClick={() => window.print()}
+                          className="text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-3 py-1.5 rounded-lg transition-all duration-300 border border-transparent hover:border-border"
+                        >
                            Cetak Struk
                         </button>
                      )}
                    </td>
                  </motion.tr>
                ))}
-               {filteredData.length === 0 && (
+               {!isLoading && filteredData.length === 0 && (
                  <tr>
                    <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
                      Belum ada tagihan SPP untuk bulan ini.
@@ -163,6 +246,93 @@ export default function SPPPage() {
           </table>
         </div>
       </motion.div>
+
+      {/* Input Payment Modal */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsModalOpen(false)}
+              className="absolute inset-0 bg-background/80 backdrop-blur-sm"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-md glass p-8 rounded-3xl shadow-2xl border border-white/10"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-foreground font-title">Input Pembayaran</h2>
+                <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-muted rounded-xl transition-colors">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleCreatePayment} className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">NIS Siswa</label>
+                  <input 
+                    required
+                    type="text" 
+                    value={formData.nis}
+                    onChange={(e) => setFormData({...formData, nis: e.target.value})}
+                    placeholder="Contoh: 100123"
+                    className="w-full bg-background/50 border border-border px-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">Bulan</label>
+                    <select 
+                      value={formData.month}
+                      onChange={(e) => setFormData({...formData, month: parseInt(e.target.value)})}
+                      className="w-full bg-background/50 border border-border px-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    >
+                      {months.map((m, i) => (
+                        <option key={i} value={i + 1}>{m}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">Tahun</label>
+                    <input 
+                      required
+                      type="number" 
+                      value={formData.year}
+                      onChange={(e) => setFormData({...formData, year: parseInt(e.target.value)})}
+                      className="w-full bg-background/50 border border-border px-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">Nominal (Rp)</label>
+                  <input 
+                    required
+                    type="number" 
+                    value={formData.amount}
+                    onChange={(e) => setFormData({...formData, amount: parseInt(e.target.value)})}
+                    className="w-full bg-background/50 border border-border px-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </div>
+
+                <div className="pt-4">
+                  <button 
+                    type="submit"
+                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-3 rounded-xl font-bold shadow-lg shadow-emerald-500/25 transition-all"
+                  >
+                    Simpan Pembayaran
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

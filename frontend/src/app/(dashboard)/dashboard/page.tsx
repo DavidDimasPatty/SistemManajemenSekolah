@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { FinanceChart } from "@/components/dashboard/FinanceChart";
@@ -11,7 +12,9 @@ export default function Dashboard() {
     saldo: 0,
     pemasukanBulanIni: 0,
     totalStudents: 0,
-    pendingSpp: 0
+    pendingSpp: 0,
+    chartData: [],
+    recentActivities: []
   });
 
   useEffect(() => {
@@ -36,7 +39,6 @@ export default function Dashboard() {
         </div>
         
         <div className="flex -space-x-4">
-          {/* Decorative avatars representing recent active users/teachers */}
           {[1,2,3,4].map((i) => (
              <div key={i} className={`w-10 h-10 rounded-full border-2 border-background bg-secondary flex items-center justify-center text-xs font-bold text-secondary-foreground shadow-sm z-[${10-i}] relative`}>
                {`U${i}`}
@@ -87,34 +89,33 @@ export default function Dashboard() {
       {/* Main Content Area */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 rounded-3xl">
-          <FinanceChart />
+          <FinanceChart data={summary.chartData} />
         </div>
         
         {/* Recent Activities Section */}
         <div className="glass p-6 rounded-3xl w-full">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold text-foreground">Aktivitas Terbaru</h2>
-            <button className="text-sm text-primary hover:underline font-medium">Buka Semua</button>
+            <Link href="/finance" className="text-sm text-primary hover:underline font-medium">Buka Semua</Link>
           </div>
           
           <div className="space-y-6">
-            {[
-              { title: "Pembayaran SPP Lunas", desc: "Andi - Kelas 10A", time: "10 menit lalu", type: "in" },
-              { title: "Pembelian ATK", desc: "Dana BOS", time: "2 jam lalu", type: "out" },
-              { title: "Gaji Guru", desc: "Bulan April 2026", time: "5 jam lalu", type: "out" },
-              { title: "Pembayaran SPP Lunas", desc: "Siti - Kelas 11B", time: "1 hari lalu", type: "in" },
-            ].map((activity, i) => (
+            {summary.recentActivities.length > 0 ? summary.recentActivities.map((activity: any, i) => (
               <div key={i} className="flex gap-4 items-start group">
-                <div className={`mt-0.5 p-2 rounded-full ${activity.type === 'in' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-destructive/10 text-destructive'} group-hover:scale-110 transition-transform`}>
-                  {activity.type === 'in' ? <TrendingUp className="w-4 h-4" /> : <CreditCard className="w-4 h-4" />}
+                <div className={`mt-0.5 p-2 rounded-full ${activity.type === 'pemasukan' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-destructive/10 text-destructive'} group-hover:scale-110 transition-transform`}>
+                  {activity.type === 'pemasukan' ? <TrendingUp className="w-4 h-4" /> : <CreditCard className="w-4 h-4" />}
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-semibold text-sm text-foreground">{activity.title}</h4>
-                  <p className="text-xs text-muted-foreground mt-0.5">{activity.desc}</p>
+                  <h4 className="font-semibold text-sm text-foreground">{activity.description}</h4>
+                  <p className="text-xs text-muted-foreground mt-0.5">Rp {activity.amount.toLocaleString('id-ID')}</p>
                 </div>
-                <span className="text-xs font-medium text-muted-foreground">{activity.time}</span>
+                <span className="text-xs font-medium text-muted-foreground">
+                  {new Date(activity.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
+                </span>
               </div>
-            ))}
+            )) : (
+              <p className="text-sm text-muted-foreground text-center py-10">Belum ada aktivitas.</p>
+            )}
           </div>
         </div>
       </div>

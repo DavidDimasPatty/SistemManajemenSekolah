@@ -26,6 +26,48 @@ const createTeacher = async (req, res) => {
     }
 };
 
+// @desc    Update teacher
+// @route   PUT /api/salary/teachers/:id
+// @access  Private
+const updateTeacher = async (req, res) => {
+    try {
+        const teacher = await Teacher.findById(req.params.id);
+        if (teacher) {
+            teacher.name = req.body.name || teacher.name;
+            teacher.position = req.body.position || teacher.position;
+            teacher.baseSalary = req.body.baseSalary || teacher.baseSalary;
+            teacher.allowance = req.body.allowance || teacher.allowance;
+            teacher.bpjsDeduction = req.body.bpjsDeduction || teacher.bpjsDeduction;
+            teacher.koperasiDeduction = req.body.koperasiDeduction || teacher.koperasiDeduction;
+            teacher.status = req.body.status || teacher.status;
+
+            const updatedTeacher = await teacher.save();
+            res.json(updatedTeacher);
+        } else {
+            res.status(404).json({ message: 'Teacher not found' });
+        }
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Delete teacher
+// @route   DELETE /api/salary/teachers/:id
+// @access  Private
+const deleteTeacher = async (req, res) => {
+    try {
+        const teacher = await Teacher.findById(req.params.id);
+        if (teacher) {
+            await teacher.deleteOne();
+            res.json({ message: 'Teacher removed' });
+        } else {
+            res.status(404).json({ message: 'Teacher not found' });
+        }
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 // @desc    Generate Salary Record for a month
 // @route   POST /api/salary/records
 // @access  Private
@@ -140,5 +182,8 @@ module.exports = {
     generateSalaryRecords,
     getSalaryRecords,
     approveSalary,
-    paySalary
+    approveSalary,
+    paySalary,
+    updateTeacher,
+    deleteTeacher
 };
