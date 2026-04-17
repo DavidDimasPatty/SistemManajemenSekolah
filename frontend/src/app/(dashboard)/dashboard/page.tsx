@@ -37,7 +37,7 @@ export default function Dashboard() {
           <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
           <p className="text-muted-foreground mt-1">Selamat datang kembali! Ini ringkasan operasional sekolah saat ini.</p>
         </div>
-        
+        {/*         
         <div className="flex -space-x-4">
           {[1,2,3,4].map((i) => (
              <div key={i} className={`w-10 h-10 rounded-full border-2 border-background bg-secondary flex items-center justify-center text-xs font-bold text-secondary-foreground shadow-sm z-[${10-i}] relative`}>
@@ -47,42 +47,42 @@ export default function Dashboard() {
           <div className="w-10 h-10 rounded-full border-2 border-background bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground shadow-sm z-0 relative">
             +12
           </div>
-        </div>
+        </div> */}
       </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard 
-          title="Total Saldo Kas" 
-          value={`Rp ${summary.saldo.toLocaleString('id-ID')}`} 
-          icon={Wallet} 
-          trend="+" 
-          isPositive={summary.saldo >= 0} 
-          delay={0.0} 
+        <StatCard
+          title="Total Saldo Kas"
+          value={`Rp ${summary.saldo.toLocaleString('id-ID')}`}
+          icon={Wallet}
+          trend="+"
+          isPositive={summary.saldo >= 0}
+          delay={0.0}
         />
-        <StatCard 
-          title="Pemasukan Bulan Ini" 
-          value={`Rp ${summary.pemasukanBulanIni.toLocaleString('id-ID')}`} 
-          icon={TrendingUp} 
-          trend="+" 
-          isPositive={summary.pemasukanBulanIni > 0} 
-          delay={0.1} 
+        <StatCard
+          title="Pemasukan Bulan Ini"
+          value={`Rp ${summary.pemasukanBulanIni.toLocaleString('id-ID')}`}
+          icon={TrendingUp}
+          trend="+"
+          isPositive={summary.pemasukanBulanIni > 0}
+          delay={0.1}
         />
-        <StatCard 
-          title="Siswa Aktif" 
-          value={summary.totalStudents.toString()} 
-          icon={Users} 
-          trend="+" 
-          isPositive={true} 
-          delay={0.2} 
+        <StatCard
+          title="Siswa Aktif"
+          value={summary.totalStudents.toString()}
+          icon={Users}
+          trend="+"
+          isPositive={true}
+          delay={0.2}
         />
-        <StatCard 
-          title="Tunggakan SPP" 
-          value={`${summary.pendingSpp} Siswa`} 
-          icon={CreditCard} 
-          trend="-" 
-          isPositive={summary.pendingSpp === 0} 
-          delay={0.3} 
+        <StatCard
+          title="Tunggakan SPP"
+          value={`${summary.pendingSpp} Siswa`}
+          icon={CreditCard}
+          trend="-"
+          isPositive={summary.pendingSpp === 0}
+          delay={0.3}
         />
       </div>
 
@@ -91,14 +91,14 @@ export default function Dashboard() {
         <div className="lg:col-span-2 rounded-3xl">
           <FinanceChart data={summary.chartData} />
         </div>
-        
+
         {/* Recent Activities Section */}
         <div className="glass p-6 rounded-3xl w-full">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold text-foreground">Aktivitas Terbaru</h2>
             <Link href="/finance" className="text-sm text-primary hover:underline font-medium">Buka Semua</Link>
           </div>
-          
+
           <div className="space-y-6">
             {summary.recentActivities.length > 0 ? summary.recentActivities.map((activity: any, i) => (
               <div key={i} className="flex gap-4 items-start group">
